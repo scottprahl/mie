@@ -191,7 +191,7 @@ Citation
 
 If you use ``mie`` in academic or technical work, please cite:
 
-Prahl, S. (2023). *mie: command-line calculations of Mie scattering* (Version 2.7.0)
+Prahl, S. (2026). *mie: command-line calculations of Mie scattering* (Version 2.7.0)
 [Computer software]. https://doi.org/10.5281/zenodo.10087653
 
 BibTeX
@@ -199,10 +199,10 @@ BibTeX
 
 .. code-block:: bibtex
 
-   @software{mie_prahl_2023,
+   @software{mie_prahl_2026,
      author  = {Scott Prahl},
      title   = {{mie}: command-line calculations of Mie scattering},
-     year    = {2023},
+     year    = {2026},
      version = {2.7.0},
      doi     = {10.5281/zenodo.10087653},
      url     = {https://github.com/scottprahl/mie}

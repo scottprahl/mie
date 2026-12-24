@@ -4,7 +4,7 @@
 #  Set VERSION here.  `make citation` sets VERSION_DATE just before a release.
 #
 VERSION = 2-7-0
-VERSION_DATE = unreleased
+VERSION_DATE = 2026-12-23
 
 #Base directory - adapt as needed
 PREFIX=/usr/local
