@@ -1,11 +1,12 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it using this information or https://doi.org/10.5281/zenodo.10087653
+title: 'mie: command-line calculations of Mie scattering'
 authors:
 - family-names: Prahl
   given-names: Scott
   orcid: https://orcid.org/0000-0003-1468-6851
-cff-version: 1.2.0
+version: 2.7.0
 date-released: '2023-11-09'
 doi: 10.5281/zenodo.10087653
-message: If you use this software, please cite it as below.
-title: 'mie: command-line calculations of Mie scattering'
-url: https://zenodo.org/doi/10.5281/zenodo.10087654
-version: v2.6.3
+url: https://github.com/scottprahl/mie
+license: BSD-3-Clause

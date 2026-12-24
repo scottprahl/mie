@@ -1,18 +1,48 @@
-name: C CI
+# yamllint disable rule:truthy
+---
+name: test
 
-on: [push, pull_request]
+# Runs on Linux for every push and pull request.  Run it by hand before a
+# release to test on macOS too: gh workflow run test.yaml
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# a newer push replaces an unfinished run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
-
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch'
+          && '["ubuntu-latest", "macos-latest"]'
+          || '["ubuntu-latest"]') }}
     steps:
-    - uses: actions/checkout@v2
-    - name: Install dependencies
-      run: sudo apt-get update && sudo apt-get install build-essential
-    - name: Install CWEB
-      run: sudo apt-get update && sudo apt-get install -y cwebx
-    - name: Compile
-      run: make
-    - name: Run tests
-      run: make test
+      - name: Checkout sources
+        uses: actions/checkout@v7
+
+      # ctangle is not installed, so this tests the .c files in the repository
+      - name: Build
+        run: make mie lib
+
+      - name: Test
+        run: make test
+
+      - name: Check compiler warnings
+        run: make warning-check
+
+      - name: Look for memory errors
+        run: make sanitize-check

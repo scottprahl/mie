@@ -533,7 +533,7 @@ new_carray(long size)
     if (size <= 0)
 	complex_error("Non-positive complex array size chosen");
 
-    a = (struct c_complex *)calloc(sizeof(struct c_complex), (unsigned long)size);
+    a = (struct c_complex *)calloc((unsigned long)size, sizeof(struct c_complex));
 
     if (a == NULL)
 	complex_error("Can't allocate complex array");

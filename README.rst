@@ -1,22 +1,31 @@
-.. |github| image:: https://img.shields.io/github/v/tag/scottprahl/mie?label=github&color=68CA66
-   :target: https://github.com/scottprahl/mie
+.. |test-badge| image:: https://github.com/scottprahl/mie/actions/workflows/test.yaml/badge.svg
+   :target: https://github.com/scottprahl/mie/actions/workflows/test.yaml
+   :alt: Testing
 
-.. |license| image:: https://img.shields.io/github/license/scottprahl/mie?color=68CA66)
+.. |release-badge| image:: https://img.shields.io/github/v/release/scottprahl/mie?label=release&color=4c1
+   :target: https://github.com/scottprahl/mie/releases
+   :alt: Release
+
+.. |license-badge| image:: https://img.shields.io/github/license/scottprahl/mie?color=4c1
    :target: https://github.com/scottprahl/mie/blob/main/LICENSE
+   :alt: License
 
-.. |docs| image:: https://img.shields.io/badge/docs-passing-68CA66
+.. |docs-badge| image:: https://img.shields.io/badge/docs-PDF-4c1
    :target: https://github.com/scottprahl/mie/blob/main/doc/mie_doc.pdf
+   :alt: Docs
 
-.. |test| image:: https://github.com/scottprahl/mie/actions/workflows/test.yaml/badge.svg
-   :target: https://github.com/scottprahl/mie/actions
-
-.. |zenodo| image:: https://zenodo.org/badge/DOI/10.5281/zenodo.10087653.svg
+.. |doi-badge| image:: https://img.shields.io/badge/DOI-10.5281%2Fzenodo.10087653-4c1
    :target: https://doi.org/10.5281/zenodo.10087653
-
-|github|  |license| |docs| |test| |zenodo|
+   :alt: DOI
 
 Mie Scattering
 ==============
+
+=================  ==============================================
+**Testing**        |test-badge|
+**Package**        |release-badge|
+**Documentation**  |docs-badge| |doi-badge| |license-badge|
+=================  ==============================================
 
 Mie Scattering is a method for simulating the scattering of
 electromagnetic waves (light) by spheres. Based on the robust FORTRAN
@@ -28,9 +37,11 @@ Features
 
 - Accurate simulation of scattering for small to very large sphere sizes (𝜋d/λ > 10,000)
 
-- Tested against `MIEV0 <https://www.researchgate.net/publication/253485579_Mie_Scattering_Calculations_Advances_in_Technique_and_Fast_Vector-speed_Computer_Codes>`_ implementation
+- Accurate for very small spheres, and for perfect conductors
 
-- Used to a `web-based Mie calculator <https://omlc.org/calc/mie_calc.html>`_
+- Tested against `miepython <https://github.com/scottprahl/miepython/>`__ and the `MIEV0 <https://www.researchgate.net/publication/253485579_Mie_Scattering_Calculations_Advances_in_Technique_and_Fast_Vector-speed_Computer_Codes>`_ implementation
+
+- Used by a `web-based Mie calculator <https://omlc.org/calc/mie_calc.html>`_
 
 The source code is written in `CWEB <https://github.com/ascherer/cweb>`_, which
 allows excellent documentation of scientific programs. Basically, there is a
@@ -56,10 +67,12 @@ Installation
 Unix/macOS
 ^^^^^^^^^^
 
-Run the following command to build and install:
+A C compiler, make, and perl are needed.  Run the following commands to build, test, and install:
 
 .. code-block:: shell
 
+    make
+    make test
     make install
 
 The executable will be installed as ``/usr/local/bin/mie``.
@@ -73,7 +86,7 @@ Python Package
 ^^^^^^^^^^^^^^
 
 I have written a pure python version of Mie scattering based on this code.
-`miepython <https://github.com/scottprahl/miepython/>`_ is a bit slower, but it 
+`miepython <https://github.com/scottprahl/miepython/>`__ is a bit slower, but it 
 allows one to run simulations in `jupyterlab <https://jupyter.org>`_ interactively.  
 Installation is easy: 
 
@@ -81,8 +94,21 @@ Installation is easy:
 
     pip install miepython
 
-Usage
------
+Command line
+------------
+
+Every value has a default, so ``mie`` by itself calculates one sphere.  ``mie -h`` lists the
+options.  Lengths are in microns:
+
+.. code-block:: shell
+
+    mie -r 0.525 -n 1.55 -l 0.6328          # one sphere
+    mie -n 1.5 -i 0.1 -m 1.33               # absorbing sphere in water
+    mie -p 40                               # phase function at 40 angles
+    mie -l 0.5 -L 0.6 -P 5 -o results.txt   # five wavelengths, saved in a file
+
+Using the library
+-----------------
 
 Here is a simple implementation that calculates scattering parameters from 360 nm latex
 spheres by UV-A light.
@@ -163,15 +189,21 @@ This project is licensed under the `BSD 3-clause License <https://github.com/sco
 Citation
 --------
 
-If you use this software in your research, please cite it as below:
+If you use ``mie`` in academic or technical work, please cite:
+
+Prahl, S. (2023). *mie: command-line calculations of Mie scattering* (Version 2.7.0)
+[Computer software]. https://doi.org/10.5281/zenodo.10087653
+
+BibTeX
+~~~~~~
 
 .. code-block:: bibtex
 
-    @misc{prahl_mie,
-      author = {Scott Prahl},
-      title = {Mie Scattering},
-      version = {v2.6.3},
-      year = {2023},
-      doi = {10.5281/zenodo.10087653},
-      url = {https://github.com/scottprahl/mie}
-    }
+   @software{mie_prahl_2023,
+     author  = {Scott Prahl},
+     title   = {{mie}: command-line calculations of Mie scattering},
+     year    = {2023},
+     version = {2.7.0},
+     doi     = {10.5281/zenodo.10087653},
+     url     = {https://github.com/scottprahl/mie}
+   }

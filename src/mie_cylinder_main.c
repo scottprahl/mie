@@ -12,7 +12,7 @@
 int main(int argc,char**argv)
 {
 struct c_complex m,*t1,*t2,*t3,qexpar,qexper;
-double qscpar,qscper,x,zeta,lambda,diameter,qsca,t1norm,*theta;
+double qscpar,qscper,x,zeta,lambda,diameter,t1norm,*theta;
 int i,nangles;
 long size;
 double n_medium,n_cylinder,k_cylinder;
@@ -38,7 +38,6 @@ zeta= 90.0*PI/180.0;
 
 MieCylinder(x,m,zeta,theta,nangles,t1,t2,t3,&qexpar,&qexper,&qscpar,&qscper);
 
-qsca= 0.5*(qscpar+qscper);
 
 printf("zeta       = %8.4f degrees\n",zeta*180/PI);
 printf("n_medium   = %8.4f\n",n_medium);
@@ -55,7 +54,7 @@ printf("\n");
 
 t1norm= 0.5*c_norm(t1[0])+0.5*c_norm(t2[0]);
 for(i= 0;i<nangles;i++){
-double tpar,tper,t11,t12,pol,s1,s2,s3,t33,t34;
+double tpar,tper,t11,t12,pol,t33,t34;
 tpar= c_norm(t1[i]);
 tper= c_norm(t2[i]);
 t11= 0.5*(tpar+tper);
@@ -66,9 +65,6 @@ t33/= t11;
 t34/= t11;
 pol= t12/t11;
 
-s1= 4*c_norm(t1[i])/qsca;
-s2= 4*c_norm(t2[i])/qsca;
-s3= 4*c_norm(t3[i])/qsca;
 printf("%8.3f \t %8.5f \t %8.5f \t %8.5f \t %8.5f\n",
 theta[i]*180/PI,t11/t1norm,pol,t33,t34);
 }
@@ -78,6 +74,4 @@ free_carray(t2);
 free_carray(t3);
 return(0);
 }
-
-
 

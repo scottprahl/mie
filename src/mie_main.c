@@ -22,17 +22,15 @@ static void
 print_version(void)
 {
     fprintf(stderr, "mie %s\n\n", Version);
-    fprintf(stderr, "Copyright 2012-23 Free Software Foundation, Inc.\n");
-    fprintf(stderr, "This is free software; see the source for copying conditions.  There is NO\n");
-    fprintf(stderr, "warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.");
-    fprintf(stderr, "\n\nWritten by Scott Prahl\n");
+    fprintf(stderr, "Copyright 1997-2026 Scott Prahl\n");
+    fprintf(stderr, "BSD 3-Clause License.  There is NO warranty; see the LICENSE file.\n");
     exit(0);
 }
 
 
 
 static void
-print_usage(void)
+print_usage(int status)
 {
     fprintf(stderr, "mie %s\n\n", Version);
     fprintf(stderr, "Calculates spherical Mie scattering phase function\n\n");
@@ -43,13 +41,13 @@ print_usage(void)
     fprintf(stderr, "    -o filename           # explicitly specify filename for output\n");
     fprintf(stderr, "    -q                    # quiet --- omit output to stderr\n\n");
     fprintf(stderr, "    -d  density           # density (spheres/micron^3)  [default=1.000]\n");
-    fprintf(stderr, "    -i  imag_index        # imag index of refraction    [default=0.000]\n");
-    fprintf(stderr, "    -l  lambda_vac        # wavelength in vacuum        [default=0.633]\n");
-    fprintf(stderr, "    -L  last_lambda       # last wavelength in vacuum   [default=0.633]\n");
+    fprintf(stderr, "    -i  imag_index        # imag index, either sign     [default=0.000]\n");
+    fprintf(stderr, "    -l  lambda_vac        # wavelength in vacuum        [default=0.6328]\n");
+    fprintf(stderr, "    -L  last_lambda       # last wavelength in vacuum   [default=none ]\n");
     fprintf(stderr, "    -m  index_of_medium   # refractive index of medium  [default=1.000]\n");
     fprintf(stderr, "    -n  real_index        # real index of refraction    [default=1.550]\n");
     fprintf(stderr, "    -p  num_of_angles     # number of angles            [default=0    ]\n");
-    fprintf(stderr, "    -P  num_of_lambda     # number of wavelengths       [default=1    ]\n");
+    fprintf(stderr, "    -P  num_of_lambda     # number of wavelengths       [default=11 with -L]\n");
     fprintf(stderr, "    -r  radius            # sphere radius [microns]     [default=0.525]\n\n");
     fprintf(stderr, "    -h                    # display help\n");
     fprintf(stderr, "    -v                    # version information\n\n");
@@ -59,8 +57,48 @@ print_usage(void)
     fprintf(stderr, "    mie -l 0.500 -L 0.600 -m 1.33 -n 1.55 -r 0.525\n\n");
 
     fprintf(stderr, "Report bugs to scott.prahl@oit.edu\n\n");
-    exit(0);
+    exit(status);
 }
+
+static void
+option_error(int option, char *text, char *wanted)
+{
+    fprintf(stderr, "mie: -%c %s is not %s\n", option, text, wanted);
+    exit(1);
+}
+
+static double
+number_option(int option, char *text)
+{
+    char	       *end;
+    double		value = strtod(text, &end);
+
+    if (end == text || *end != '\0' || value != value || fabs(value) > 1e300)
+	option_error(option, text, "a number");
+    return value;
+}
+
+static double
+positive_option(int option, char *text)
+{
+    double		value = number_option(option, text);
+
+    if (value <= 0)
+	option_error(option, text, "a positive number");
+    return value;
+}
+
+static long
+count_option(int option, char *text, long smallest)
+{
+    double		value = number_option(option, text);
+
+    if (value < smallest || value > 1e6 || value != floor(value))
+	option_error(option, text, smallest ? "a positive integer" : "an integer that is not negative");
+    return (long)value;
+}
+
+
 
 int
 main(int argc, char **argv)
@@ -73,7 +111,7 @@ main(int argc, char **argv)
     double		pi = 3.14159265358979;
 
     double		area;
-    long		i;
+    long		i, k;
     struct c_complex	m, mm;
 
     struct c_complex   *s1 = NULL;
@@ -84,8 +122,6 @@ main(int argc, char **argv)
     double	       *mu = NULL;
 
     double		x, qext, qsca, qback, g;
-    int			machine_readable_output = 0;
-    int			quiet = 0;
 
     double		radius = 0.525;
     double		lambda_vac = 0.6328;
@@ -104,85 +140,66 @@ main(int argc, char **argv)
 
 
     {
-	char		    c;
-	double		    xopt;
+	int		    c;
 
 	while ((c = my_getopt(argc, argv, "h?qvm:l:L:n:r:i:o:d:p:P:")) != EOF) {
 	    switch (c) {
 
 	    case 'r':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt > 0)
-		    radius = xopt;
+		radius = positive_option('r', optarg);
 		break;
 
 	    case 'm':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt > 0)
-		    n_medium = xopt;
+		n_medium = positive_option('m', optarg);
 		break;
 
 	    case 'n':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt > 0)
-		    m.re = xopt;
+		m.re = positive_option('n', optarg);
 		break;
 
 	    case 'l':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt > 0)
-		    lambda_vac = xopt;
+		lambda_vac = positive_option('l', optarg);
 		break;
 
 	    case 'L':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt > 0)
-		    lambda_vac_last = xopt;
+		lambda_vac_last = positive_option('L', optarg);
 		break;
 
 	    case 'i':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt <= 0)
-		    m.im = xopt;
+		m.im = -fabs(number_option('i', optarg));
 		break;
 
 	    case 'p':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt >= 0)
-		    nangles = (long)xopt;
-		n_lambda = 1;
+		nangles = count_option('p', optarg, 0);
 		break;
 
 	    case 'P':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt >= 0)
-		    n_lambda = (long)xopt;
-		nangles = 0;
+		n_lambda = count_option('P', optarg, 1);
 		break;
 
 	    case 'd':
-		sscanf(optarg, "%lf", &xopt);
-		if (xopt >= 0)
-		    density = xopt;
+		density = number_option('d', optarg);
+		if (density < 0)
+		    option_error('d', optarg, "a number that is not negative");
 		break;
 
 	    case 'o':
-		g_out_name = strdup(optarg);
+		g_out_name = optarg;
 		break;
 
 	    case 'q':
-		machine_readable_output = 1;
-		quiet = 1;
 		break;
 
 	    case 'v':
 		print_version();
 		break;
 
-	    default:
 	    case 'h':
-	    case '?':
-		print_usage();
+		print_usage(0);
+		break;
+
+	    default:
+		print_usage(1);
 		break;
 	    }
 	}
@@ -212,11 +229,11 @@ main(int argc, char **argv)
 
 
 
-    for (int i = 0; i < n_lambda; i++) {
+    for (k = 0; k < n_lambda; k++) {
 	double		    lambda0 = lambda_vac;
 
 	if (n_lambda > 1)
-	    lambda0 += i * (lambda_vac_last - lambda_vac) / (n_lambda - 1);
+	    lambda0 += k * (lambda_vac_last - lambda_vac) / (n_lambda - 1);
 
 
 	if (nangles > 0) {
@@ -233,7 +250,7 @@ main(int argc, char **argv)
 
 
 
-	if (lambda0 == lambda_vac) {
+	if (k == 0) {
 	    printf("# Mie Scattering                # Version %s\n", Version);
 	    printf("# Oregon Medical Laser Center   # https://omlc.org/software/mie\n");
 	    printf("# by Scott Prahl                # scott.prahl@oit.edu\n");
@@ -245,20 +262,23 @@ main(int argc, char **argv)
 	mm.re = m.re / n_medium;
 	mm.im = m.im / n_medium;
 	lambda = lambda0 / n_medium;
-	x = 2 * 3.1415926 * radius * n_medium / lambda0;
+	x = 2 * pi * radius * n_medium / lambda0;
 
 	Mie(x, mm, mu, nangles, s1, s2, &qext, &qsca, &qback, &g);
+	if (qsca < 0) {
+	    fprintf(stderr, "mie: the size parameter %g is too large (the limit is 20000)\n", x);
+	    exit(1);
+	} {
 
 
-	{
 	    double		mut, mus, musp;
 
-	    area = 3.14159265358979 * radius * radius;
+	    area = pi * radius * radius;
 	    mut = density * qext * area * 1000;
 	    mus = density * qsca * area * 1000;
 	    musp = mus * (1.0 - g);
 
-	    if (lambda0 == lambda_vac) {
+	    if (k == 0) {
 		printf("# radius     \t%9.5f\t [microns]     (sphere radius)\n", radius);
 		printf("# n_medium   \t%9.5f\t [---]         (refractive index of medium)\n", n_medium);
 		printf("# n_real     \t%9.5f\t [---]         (refractive index of sphere)\n", m.re);
@@ -301,8 +321,8 @@ main(int argc, char **argv)
 	    double		max_natural, max_perpen, max_parallel;
 
 	    for (i = 0; i < nangles; ++i) {
-		parallel[i] = c_norm(s2[i]) / (x * x * qsca) / 3.14159;
-		perpen[i] = c_norm(s1[i]) / (x * x * qsca) / 3.14159;
+		parallel[i] = c_norm(s2[i]) / (x * x * qsca) / pi;
+		perpen[i] = c_norm(s1[i]) / (x * x * qsca) / pi;
 		phasefn[i] = (parallel[i] + perpen[i]) / 2.0;
 	    }
 
@@ -344,9 +364,9 @@ main(int argc, char **argv)
 		    i -= nangles;
 
 		if (i <= nangles / 2)
-		    angle = 180.0 / 3.1415926 * acos(mu[i]);
+		    angle = 180.0 / pi * acos(mu[i]);
 		else
-		    angle = -180.0 / 3.1415926 * acos(mu[i]);
+		    angle = -180.0 / pi * acos(mu[i]);
 
 		t = c_mul(s2[i], c_conj(s1[i]));
 		d = (c_norm(s1[i]) + c_norm(s2[i])) / 2.0;

@@ -249,7 +249,7 @@ void Dn_down(struct c_complex z, long nstop, struct c_complex *D)
   long k;
   struct c_complex zinv, k_over_z;
 
-  D[nstop-1] = Lentz_Dn(z, nstop);
+  D[nstop-1] = Lentz_Dn(z, nstop-1);
   zinv = c_inv(z);
 
   for (k = nstop-1; k >= 1; k--) {
@@ -400,6 +400,7 @@ is obtained.
   T = c_norm(ahat1) + c_norm(bhat1) + (5.0/3.0)*c_norm(ahat2);
   *qsca = 6.0 * x4 * T;
   *qext = 6.0 * x * (ahat1.re + bhat1.re + (5.0/3.0) * ahat2.re);
+  if (m.im == 0.0) *qext = *qsca;
   *g = (ahat1.re * (ahat2.re + bhat1.re) + ahat1.im * (ahat2.im + bhat1.im)) / T;
   ss1.re = 1.5*x2*(ahat1.re-bhat1.re-(5.0/3.0)*ahat2.re);
   ss1.im = 1.5*x2*(ahat1.im-bhat1.im-(5.0/3.0)*ahat2.im);
@@ -438,6 +439,15 @@ long j;
 
 @*1 Small Perfectly Conducting Spheres.
 
+The coefficients are expansions of $a_n=\psi_n'/\xi_n'$ and $b_n=\psi_n/\xi_n$ divided
+by $x^3$.  They include enough terms that the relative error of each efficiency is 
+proportional to $x^6$, which is less than $10^{-7}$ for $x<0.1$.  The third order 
+coefficients are only needed for the scattering amplitudes and for backscattering 
+$$
+{S_1(-1)\over x}={3\over2}x^2\left[\ahat_1-\bhat_1-{5\over3}(\ahat_2-\bhat_2)
++{7\over3}(\ahat_3-\bhat_3)\right] 
+$$
+
 @ @<Prototype for |small_conducting_Mie|@>=
 void small_conducting_Mie(double x, struct c_complex m, double * mu, 
 		      long nangles, struct c_complex *s1, 
@@ -450,7 +460,7 @@ void small_conducting_Mie(double x, struct c_complex m, double * mu,
 {
   struct c_complex ahat1,ahat2,bhat1,bhat2;
   struct c_complex ss1;
-  double x2,x3,x4,muj, angle;
+  double x2,x3,x4,muj,angle,ahat3,bhat3,pi3,tau3;
   long j;
 
   if ((s1==NULL) || (s2==NULL)) nangles=0;
@@ -460,10 +470,14 @@ void small_conducting_Mie(double x, struct c_complex m, double * mu,
   x3 = x2 * x;
   x4 = x2 * x2;
 
-  ahat1 = c_div(c_set(0.0,2.0/3.0*(1.0-0.2*x2)),c_set(1.0-0.5*x2,2.0/3.0*x3));
-  bhat1 = c_div(c_set(0.0,(x2-10.0)/30.0), c_set(1+0.5*x2,-x3/3.0));
-  ahat2 = c_set(0.0, x2/30.);
-  bhat2 = c_set(0.0,-x2/45.);
+  ahat1 = c_div(c_set(0.0, 2.0/3.0*(1.0-x2/5.0+3.0*x4/280.0)),
+                c_set(1.0-x2/2.0+3.0*x4/8.0, 2.0/3.0*x3*(1.0-x2/5.0)));
+  bhat1 = c_div(c_set(0.0, -1.0/3.0*(1.0-x2/10.0+x4/280.0)), 
+                c_set(1.0+x2/2.0-x4/8.0, -x3/3.0*(1.0-x2/10.0)));
+  ahat2 = c_set(0.0, x2/30.0*(1.0-5.0*x2/42.0));
+  bhat2 = c_set(0.0,-x2/45.0*(1.0-5.0*x2/21.0));
+  ahat3 = 4.0*x4/4725.0;
+  bhat3 = -x4/1575.0;
   
   *qsca = 6.0 * x4 * (c_norm(ahat1) + c_norm(bhat1) + 
                       (5.0/3.0)*(c_norm(ahat2)+c_norm(bhat2)));
@@ -473,7 +487,7 @@ void small_conducting_Mie(double x, struct c_complex m, double * mu,
                       ahat1.re * bhat1.re) / (*qsca);
                         
   ss1.re = 1.5*x2*(ahat1.re-bhat1.re);
-  ss1.im = 1.5*x2*(ahat1.im-bhat1.im-(5.0/3.0)*(ahat2.im+bhat2.im));
+  ss1.im = 1.5*x2*(ahat1.im-bhat1.im-(5.0/3.0)*(ahat2.im-bhat2.im)+(7.0/3.0)*(ahat3-bhat3));
   *qback = 4*c_norm(ss1);  
 
   x3 *= 1.5;
@@ -483,13 +497,17 @@ void small_conducting_Mie(double x, struct c_complex m, double * mu,
   bhat1.im *= x3;
   ahat2.im *= x3*(5.0/3.0);
   bhat2.im *= x3*(5.0/3.0);
+  ahat3    *= x3*(7.0/18.0);
+  bhat3    *= x3*(7.0/18.0);
   for (j = 0; j < nangles; j++) {
     muj = mu[j];
     angle = 2.0 *muj*muj- 1.0;
-    s1[j].re = ahat1.re + (bhat1.re           ) * muj;
-    s1[j].im = ahat1.im + (bhat1.im + ahat2.im) * muj + bhat2.im * angle;;
-    s2[j].re = bhat1.re + (ahat1.re           ) * muj;
-    s2[j].im = bhat1.im + (ahat1.im + bhat2.im) * muj + ahat2.im * angle;
+    pi3  = 1.5 * (5.0*muj*muj - 1.0);
+    tau3 = 1.5 * muj * (15.0*muj*muj - 11.0);
+    s1[j].re = ahat1.re + bhat1.re * muj;
+    s1[j].im = ahat1.im + (bhat1.im + ahat2.im) * muj + bhat2.im * angle + ahat3 * pi3 + bhat3 * tau3;
+    s2[j].re = bhat1.re + ahat1.re * muj;
+    s2[j].im = bhat1.im + (ahat1.im + bhat2.im) * muj + ahat2.im * angle + ahat3 * tau3 + bhat3 * pi3;
   }
 }
 
@@ -502,11 +520,8 @@ originally written in Fortran.  The code was translated into
 CWeb and documented by Scott Prahl. 
 
 Many improvements suggested by Wiscombe have been incorporated.
-In particular, either upward or downward iteration will be used to calculate the 
-lograthmic derivative $D_n(z)$.
-
-Routine preliminary checking suggests that everything is being calculated ok 
-except $g$. 
+In particular, downward iteration is used to calculate the 
+logarithmic derivative $D_n(z)$.
 
 Space must have been allocated for the scattering amplitude angles |s1| and
 |s2| before this routine is called.
@@ -544,11 +559,11 @@ void Mie(double x, struct c_complex m, double *mu, long nangles, struct c_comple
 }
 
 @   @<Declare variables for |Mie|@>=
-  struct c_complex * D;
+  struct c_complex * D = NULL;
   struct c_complex  z1, an, bn, bnm1, anm1, qbcalc;
   double * pi0, * pi1, * tau;
   struct c_complex xi, xi0, xi1;
-  double psi,psi0,psi1;
+  double psi0,psi1;
   double alpha, beta, factor;
   long n, k, nstop, sign;
   *qext=-1;
@@ -624,12 +639,10 @@ correspond to $D_n$ in Bohren.  Furthermore, |an| and |bn| will
 correspond to $a_n$ and $b_n$.  The angular arrays are still
 zero-based.
 
-Use formula 7 from Wiscombe's paper to figure out if upwards or
-downwards recurrence should be used.  Namely if
-$$
-m_{\rm Im}x\le 13.78 m_{\rm Re}^2 - 10.8 m_{\rm Re} + 3.9
-$$
-the upward recurrence would be stable.
+Wiscombe's formula 7 chooses between upwards and downwards recurrence using only 
+the index of refraction.  However, upwards recurrence loses accuracy once |n| is 
+larger than $\vert mx\vert$, which always happens for small spheres.  Downwards 
+recurrence is stable everywhere, so it is always used.
 
 @<Calculate the logarithmic derivatives@>=
 {
@@ -643,12 +656,8 @@ struct c_complex z;
   	return;
   }
 
-  if (m.re < 1 || m.re > 10 || fabs(m.im) > 10 ||
-                  fabs(x * m.im) >= 3.9 - 10.8 * m.re + 13.78 * m.re*m.re)
-      Dn_down(z, nstop, D);
-  else
-      Dn_up(z, nstop, D);
-  }
+  Dn_down(z, nstop+1, D);
+}
   
 @ OK,  Here we go.  We need to start up the arrays.  First, recall
 (page 128 Bohren and Huffman) that
@@ -808,7 +817,6 @@ Furthermore,
     xi0  = xi1;
     xi1  = xi;
 
-    psi = factor * psi1 - psi0;
     psi0 = psi1;
     psi1 = xi1.re;
 
@@ -889,8 +897,10 @@ int i;
 	m.re = m_real;
 	m.im = m_imag;
 	
-	s1 = new_carray(nangles);
-	s2 = new_carray(nangles);
+	if (nangles > 0) {
+		s1 = new_carray(nangles);
+		s2 = new_carray(nangles);
+	}
 	
 	Mie (x, m, mu, nangles, s1, s2, qext, qsca, qback, g);
 	
@@ -901,6 +911,8 @@ int i;
 		s2_real[i] = s2[i].re;
 	}
 		
-	free_carray(s1);
-	free_carray(s2);
+	if (nangles > 0) {
+		free_carray(s1);
+		free_carray(s2);
+	}
 }

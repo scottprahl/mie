@@ -1,32 +1,32 @@
-# make sure all the .h and .c files have been pushed so that users
-# do not need ctangle
-    git status
-    git commit src/*.c src/*.h -m 'update ctangle files'
+# Release checklist for mie.  2.7.0 is an example.
 
-# things to do when releasing a new version
-    make realclean
-    make test        # visually check for failures
+# 1. set the version
+#    edit VERSION in Makefile (written 2-7-0) and add the changes to CHANGELOG.rst
 
-# version stamps
-    Update VERSION in main makefile and in README.md
-    Update Copyright in src/mie_doc.w
+# 2. recreate the .c and .h files, the typeset source, and the citation
+make tidy
+make docs
+make citation
 
-# sanity tests to ensure things still work
-    make test
-    make install-all
-    make dists
+# 3. check everything, and look at the first pages of the documentation
+make rcheck
+open doc/mie_doc.pdf
 
-# push all the changed files to the repository!
+# 4. commit and push, test on linux and macos, and wait until everything passes
+git push
+gh workflow run test.yaml
 
-# create release tag on github
-    git tag v2.6.2
-    git push origin v2.6.2
+# 5. create archives/mie-2-7-0.zip and archives/mie-win-2-7-0.zip
+make dists
 
-# Upload to omlc.org
-    https://omlc.org/software/mie/mie_doc.pdf
-    https://omlc.org/software/mie/mie-2-6-2.zip
-    https://omlc.org/software/mie/mie-win-latest.zip
-    update https://omlc.org/software/mie/index.html
+# 6. tag the release
+git tag v2.7.0
+git push origin v2.7.0
 
-# Create a new release on github and add mie-win-2-6-3.zip
-    https://github.com/scottprahl/mie/releases/
+# 7. create a release at https://github.com/scottprahl/mie/releases
+#    paste the changelog entry and attach archives/mie-win-2-7-0.zip
+
+# 8. upload to omlc.org and update https://omlc.org/software/mie/index.html
+#    https://omlc.org/software/mie/mie_doc.pdf
+#    https://omlc.org/software/mie/mie-2-7-0.zip
+#    https://omlc.org/software/mie/mie-win-latest.zip

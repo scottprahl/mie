@@ -29,7 +29,7 @@ new_darray(long size)
     if (size <= 0)
 	array_error("Non-positive double array size chosen");
 
-    a = (double *)calloc(sizeof(double), (unsigned long)size + 2);
+    a = (double *)calloc((unsigned long)size + 2, sizeof(double));
     if (a == NULL)
 	array_error("Insufficient space to allocate array");
 

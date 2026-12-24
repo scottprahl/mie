@@ -45,7 +45,6 @@ Thumbs.db
 mie
 miecyl
 libmie.h
-mma/Mie
 src/first.pdf
 src/mie
 src/mie_doc.c
@@ -60,3 +59,10 @@ src/test_mie
 src/test_mie_lobatto
 src/version.tex
 
+
+# built programs, archives and check results
+src/version.c
+tests/check_mie
+tests/check_mie_*
+*.dSYM/
+.rcheck/
